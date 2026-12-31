@@ -25,14 +25,10 @@ jobs:
       - name: The app against a real queue
         shell: pwsh
         run: |
-          git clone --depth 1 --branch $env:QUEUE_BRANCH $env:QUEUE_REPOSITORY "$env:RUNNER_TEMP\gradle-queue"
+          git clone --depth 1 https://github.com/xelon-ua/gradle-queue.git "$env:RUNNER_TEMP\gradle-queue"
           $env:GRADLEQ = "$env:RUNNER_TEMP\gradle-queue\bin\gradleq"
           $env:GRADLEQ_HOME = "$env:RUNNER_TEMP\queue-home"
           cargo test --locked --test e2e -- --nocapture
-        env:
-          # Until gradle-queue itself runs on Windows: the branch that makes it.
-          QUEUE_REPOSITORY: https://github.com/fedorov-andrii-andriiovych/gradle-queue.git
-          QUEUE_BRANCH: windows
       - run: cargo build --release --locked
       - uses: actions/upload-artifact@v4
         with:
