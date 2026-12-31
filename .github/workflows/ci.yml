@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo --version
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: The app against a real queue
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch $env:QUEUE_BRANCH $env:QUEUE_REPOSITORY "$env:RUNNER_TEMP\gradle-queue"
+          $env:GRADLEQ = "$env:RUNNER_TEMP\gradle-queue\bin\gradleq"
+          $env:GRADLEQ_HOME = "$env:RUNNER_TEMP\queue-home"
+          cargo test --locked --test e2e -- --nocapture
+        env:
+          # Until gradle-queue itself runs on Windows: the branch that makes it.
+          QUEUE_REPOSITORY: https://github.com/fedorov-andrii-andriiovych/gradle-queue.git
+          QUEUE_BRANCH: windows
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gradle-queue-tray
+          path: |
+            target/release/gradle-queue-tray.exe
+            target/screenshots
